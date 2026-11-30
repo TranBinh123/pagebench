@@ -8,6 +8,7 @@ import { splitEachPage, splitPages } from '@/lib/pdf/split';
 import { deletePages } from '@/lib/pdf/delete';
 import { rotatePages } from '@/lib/pdf/rotate';
 import { baseName, uid } from '@/lib/pdf/utils';
+import { useSettings } from '@/lib/store/settings';
 
 const HISTORY_LIMIT = 50;
 
@@ -130,7 +131,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
           busy: { key: 'progress.loading', params: { name: file.name }, progress: files.length > 1 ? i / files.length : null },
         });
         try {
-          added.push(await loadDocument(file));
+          added.push(await loadDocument(file, useSettings.getState().imagePageSize));
         } catch (error) {
           const code = error instanceof PdfLoadError ? error.code : 'corrupt';
           get().pushNotice(
