@@ -11,6 +11,7 @@ import { Sidebar } from '@/components/workspace/Sidebar';
 import { Toolbar } from '@/components/workspace/Toolbar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n';
+import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
 
 const isTextField = (el: EventTarget | null) =>
@@ -24,6 +25,7 @@ const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includ
 export default function Page() {
   const t = useT();
   const docCount = useWorkspace((s) => s.documents.length);
+  const previewOpen = useSettings((s) => s.previewOpen);
   const [tab, setTab] = useState<'docs' | 'pages' | 'preview'>('docs');
   const [fileDrag, setFileDrag] = useState(false);
   const depth = useRef(0);
@@ -57,6 +59,9 @@ export default function Page() {
       } else if (mod && key === 'a') {
         e.preventDefault();
         ws.selectAllPages();
+      } else if (key === 'p' && !mod && !e.altKey && window.matchMedia('(min-width: 1024px)').matches) {
+        e.preventDefault();
+        useSettings.getState().togglePreview();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && ws.selectedPageIds.length > 0) {
         e.preventDefault();
         ws.deleteSelectedPages();
@@ -94,7 +99,7 @@ export default function Page() {
         ref={inputRef}
         type="file"
         multiple
-        accept="application/pdf,.pdf"
+        accept="application/pdf,.pdf,image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif"
         className="hidden"
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
@@ -151,8 +156,9 @@ export default function Page() {
               </main>
               <section
                 className={cn(
-                  'min-w-0 border-l border-line bg-paper lg:w-80 lg:flex-none xl:w-96 2xl:w-[30rem]',
-                  tab === 'preview' ? 'block flex-1' : 'hidden lg:block',
+                  'min-w-0 border-l border-line bg-paper',
+                  tab === 'preview' ? 'block flex-1' : 'hidden',
+                  previewOpen ? 'lg:block lg:w-80 lg:flex-none xl:w-96 2xl:w-[30rem]' : 'lg:hidden',
                 )}
               >
                 <PagePreview />
