@@ -17,6 +17,23 @@ export function isPdfHeader(bytes: Uint8Array): boolean {
   return head.includes('%PDF-');
 }
 
+export type ImageKind = 'jpeg' | 'png' | 'gif' | 'bmp' | 'webp' | 'avif';
+
+export const ascii = (b: Uint8Array, offset: number, length: number) =>
+  String.fromCharCode(...b.subarray(offset, offset + length));
+
+// Identifies supported raster formats by magic bytes, not by file extension.
+export function sniffImage(b: Uint8Array): ImageKind | null {
+  if (b.length < 12) return null;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+  if (ascii(b, 0, 4) === 'GIF8') return 'gif';
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return 'webp';
+  if (ascii(b, 4, 4) === 'ftyp' && ['avif', 'avis'].includes(ascii(b, 8, 4))) return 'avif';
+  if (b.length > 18 && b[0] === 0x42 && b[1] === 0x4d && [12, 40, 52, 56, 64, 108, 124].includes(b[14])) return 'bmp';
+  return null;
+}
+
 // Heuristic: encrypted PDFs declare /Encrypt in the trailer near the end of the file.
 export function looksEncrypted(bytes: Uint8Array): boolean {
   const tail = new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, bytes.length - 8192)));
