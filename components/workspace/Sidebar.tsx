@@ -7,7 +7,9 @@ import { FileText, GripVertical, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { useT } from '@/lib/i18n';
+import type { ImagePageSize } from '@/lib/pdf/image';
 import type { DocModel } from '@/lib/pdf/types';
+import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
 
 interface ItemProps {
@@ -92,6 +94,8 @@ export function Sidebar({ onAdd, onOpen }: { onAdd: () => void; onOpen: () => vo
   const documents = useWorkspace((s) => s.documents);
   const activeDocId = useWorkspace((s) => s.activeDocId);
   const selectedDocIds = useWorkspace((s) => s.selectedDocIds);
+  const imagePageSize = useSettings((s) => s.imagePageSize);
+  const setImagePageSize = useSettings((s) => s.setImagePageSize);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -118,6 +122,17 @@ export function Sidebar({ onAdd, onOpen }: { onAdd: () => void; onOpen: () => vo
           ))}
         </SortableContext>
       </div>
+      <label className="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5 text-sm">
+        <span className="shrink-0 text-subtle">{t('image.pageSize')}</span>
+        <select
+          value={imagePageSize}
+          onChange={(e) => setImagePageSize(e.target.value as ImagePageSize)}
+          className="h-8 min-w-0 rounded-md border border-line bg-paper px-2 text-sm focus:border-brand"
+        >
+          <option value="a4">{t('image.a4')}</option>
+          <option value="fit">{t('image.fit')}</option>
+        </select>
+      </label>
     </div>
   );
 }

@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
+import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
 import { usePreviewPage } from '@/lib/use-preview-page';
 import { PageThumb } from './PageThumb';
@@ -17,6 +19,8 @@ export function PageGrid() {
   const clearPageSelection = useWorkspace((s) => s.clearPageSelection);
   const selected = useMemo(() => new Set(selectedPageIds), [selectedPageIds]);
   const { page: previewPage } = usePreviewPage();
+  const previewOpen = useSettings((s) => s.previewOpen);
+  const togglePreview = useSettings((s) => s.togglePreview);
 
   if (!doc) {
     return (
@@ -42,6 +46,18 @@ export function PageGrid() {
           <Button size="sm" variant="ghost" onClick={clearPageSelection} disabled={selectedPageIds.length === 0}>
             {t('pages.clear')}
           </Button>
+          <Button
+            size="sm"
+            variant={previewOpen ? 'outline' : 'accent'}
+            className="hidden lg:inline-flex"
+            aria-pressed={previewOpen}
+            title={previewOpen ? t('preview.hide') : t('preview.show')}
+            aria-label={previewOpen ? t('preview.hide') : t('preview.show')}
+            onClick={togglePreview}
+          >
+            {previewOpen ? <PanelRightClose className="h-4 w-4" aria-hidden /> : <PanelRightOpen className="h-4 w-4" aria-hidden />}
+            {t('preview.title')}
+          </Button>
         </div>
       </div>
       <div className="mat-grid min-h-0 flex-1 overflow-y-auto p-4">
@@ -53,7 +69,7 @@ export function PageGrid() {
                 page={page}
                 number={i + 1}
                 selected={selected.has(page.id)}
-                previewed={page.id === previewPage?.id}
+                previewed={previewOpen && page.id === previewPage?.id}
               />
             ))}
           </div>

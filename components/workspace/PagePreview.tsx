@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, ChevronLeft, ChevronRight, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Loader2, PanelRightClose, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
+import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
 import { usePagePreview } from '@/lib/use-page-preview';
 import { usePreviewPage } from '@/lib/use-preview-page';
@@ -56,7 +57,7 @@ export function PagePreview() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target) || index < 0) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target) || index < 0 || boxWidth <= 0) return;
       if (e.key === 'ArrowLeft' && index > 0) {
         e.preventDefault();
         go(index - 1);
@@ -67,7 +68,7 @@ export function PagePreview() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, index, total]);
+  }, [go, index, total, boxWidth]);
 
   const shown = preview ?? thumb;
   const base = shown ?? { w: 595, h: 842 };
@@ -111,6 +112,16 @@ export function PagePreview() {
             onClick={() => go(index + 1)}
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="hidden h-8 w-8 lg:inline-flex"
+            title={t('preview.hide')}
+            aria-label={t('preview.hide')}
+            onClick={() => useSettings.getState().togglePreview()}
+          >
+            <PanelRightClose className="h-4 w-4" aria-hidden />
           </Button>
         </div>
         <div className="flex items-center gap-2">
