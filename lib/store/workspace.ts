@@ -45,6 +45,8 @@ interface WorkspaceState {
   addFiles: (files: File[]) => Promise<void>;
   setActiveDoc: (id: string) => void;
   toggleDocSelected: (id: string) => void;
+  selectAllDocs: () => void;
+  clearDocSelection: () => void;
   removeDoc: (id: string) => void;
   togglePage: (id: string, range?: boolean) => void;
   setSelectedPages: (ids: string[]) => void;
@@ -153,6 +155,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
       set((s) => ({
         selectedDocIds: s.selectedDocIds.includes(id) ? s.selectedDocIds.filter((x) => x !== id) : [...s.selectedDocIds, id],
       })),
+
+    selectAllDocs: () => set((s) => ({ selectedDocIds: s.documents.map((d) => d.id) })),
+
+    clearDocSelection: () => set({ selectedDocIds: [] }),
 
     removeDoc: (id) => {
       const s = get();
