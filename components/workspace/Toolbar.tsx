@@ -17,7 +17,7 @@ import {
   Ungroup,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { exportWorkspace } from '@/lib/export-actions';
+import { ExportDialog } from './ExportDialog';
 import { useT } from '@/lib/i18n';
 import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
@@ -40,6 +40,7 @@ export function Toolbar() {
   const canRedo = useWorkspace((s) => s.future.length > 0);
   const busy = useWorkspace((s) => s.busy !== null);
   const [removeOriginal, setRemoveOriginal] = useState(false);
+  const [exportMode, setExportMode] = useState<'pdf' | 'zip' | null>(null);
 
   const ws = useWorkspace.getState;
   const hasDocs = docCount > 0;
@@ -52,6 +53,7 @@ export function Toolbar() {
 
   return (
     <header className="border-b-2 border-brand bg-paper">
+      {exportMode && <ExportDialog mode={exportMode} onClose={() => setExportMode(null)} />}
       <div className="flex flex-wrap items-center gap-2 bg-header pb-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[calc(0.5rem+env(safe-area-inset-top))] text-white">
         <h1 className="mr-2 flex items-center gap-2 text-lg font-bold tracking-tight">
           <span aria-hidden className="h-3 w-3 rounded-sm bg-sun" />
@@ -70,11 +72,11 @@ export function Toolbar() {
           <Button size="icon" variant="onDark" title={t('toolbar.theme')} aria-label={t('toolbar.theme')} onClick={toggleTheme}>
             {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden /> : <Moon className="h-4 w-4" aria-hidden />}
           </Button>
-          <Button variant="accent" title={t('toolbar.exportPdf')} aria-label={t('toolbar.exportPdf')} disabled={!hasDocs || busy} onClick={() => void exportWorkspace(false)}>
+          <Button variant="accent" title={t('toolbar.exportPdf')} aria-label={t('toolbar.exportPdf')} disabled={!hasDocs || busy} onClick={() => setExportMode('pdf')}>
             <Download className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">{t('toolbar.exportPdf')}</span>
           </Button>
-          <Button variant="outlineDark" title={t('toolbar.exportZip')} aria-label={t('toolbar.exportZip')} disabled={!hasDocs || busy} onClick={() => void exportWorkspace(true)}>
+          <Button variant="outlineDark" title={t('toolbar.exportZip')} aria-label={t('toolbar.exportZip')} disabled={!hasDocs || busy} onClick={() => setExportMode('zip')}>
             <FileArchive className="h-4 w-4" aria-hidden />
             <span className="hidden md:inline">{t('toolbar.exportZip')}</span>
           </Button>

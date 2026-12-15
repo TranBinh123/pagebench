@@ -3,6 +3,7 @@
 import { useDndContext } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useEffect, useRef } from 'react';
 import { FileText, GripVertical, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -96,6 +97,15 @@ export function Sidebar({ onAdd, onOpen }: { onAdd: () => void; onOpen: () => vo
   const selectedDocIds = useWorkspace((s) => s.selectedDocIds);
   const imagePageSize = useSettings((s) => s.imagePageSize);
   const setImagePageSize = useSettings((s) => s.setImagePageSize);
+  const selectAllDocs = useWorkspace((s) => s.selectAllDocs);
+  const clearDocSelection = useWorkspace((s) => s.clearDocSelection);
+  const allRef = useRef<HTMLInputElement>(null);
+  const selectedCount = documents.filter((d) => selectedDocIds.includes(d.id)).length;
+  const allSelected = documents.length > 0 && selectedCount === documents.length;
+
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = selectedCount > 0 && !allSelected;
+  }, [selectedCount, allSelected]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -109,6 +119,21 @@ export function Sidebar({ onAdd, onOpen }: { onAdd: () => void; onOpen: () => vo
         </Button>
       </div>
       <p className="px-3 pb-2 text-sm leading-snug text-subtle">{t('sidebar.hint')}</p>
+      {documents.length > 1 && (
+        <label className="mx-2 mb-1 flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-brand/10">
+          <input
+            ref={allRef}
+            type="checkbox"
+            checked={allSelected}
+            onChange={() => (allSelected ? clearDocSelection() : selectAllDocs())}
+            className="h-4 w-4 shrink-0 cursor-pointer accent-brand"
+          />
+          <span className="font-medium">{t('sidebar.selectAll')}</span>
+          <span className="ml-auto tabular-nums text-subtle">
+            {t('sidebar.selectedCount', { n: selectedCount, total: documents.length })}
+          </span>
+        </label>
+      )}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2">
         <SortableContext items={documents.map((d) => `doc:${d.id}`)} strategy={verticalListSortingStrategy}>
           {documents.map((doc) => (
