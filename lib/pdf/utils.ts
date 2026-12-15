@@ -8,6 +8,34 @@ export const baseName = (name: string) => name.replace(/\.pdf$/i, '');
 
 export const ensurePdfName = (name: string) => (/\.pdf$/i.test(name) ? name : `${name}.pdf`);
 
+export const stripExt = (name: string, ext: 'pdf' | 'zip') => name.replace(new RegExp(`\\.${ext}$`, 'i'), '');
+
+// Makes a user-typed name safe on Windows, macOS and Linux; falls back when nothing usable is left.
+export function sanitizeFileName(input: string, fallback: string): string {
+  const cleaned = input
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .replace(/[. ]+$/, '')
+    .slice(0, 120)
+    .trim();
+  if (!cleaned) return fallback;
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(cleaned) ? `_${cleaned}` : cleaned;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let value = bytes / 1024;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[i]}`;
+}
+
 export async function readFileBytes(file: File): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer());
 }

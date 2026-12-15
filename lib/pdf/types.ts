@@ -13,6 +13,8 @@ export interface DocModel {
   pages: PageRef[];
 }
 
+export type ExportQuality = 'original' | 'balanced' | 'small';
+
 export interface ExportJob {
   name: string;
   pages: { srcId: string; index: number; rotation: Rotation }[];

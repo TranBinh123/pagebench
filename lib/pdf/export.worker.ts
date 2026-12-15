@@ -1,13 +1,17 @@
 import { PDFDocument } from 'pdf-lib';
 import JSZip from 'jszip';
 import { buildPdf } from './build';
-import type { ExportJob } from './types';
+import type { CompressCache, CompressStats } from './compress';
+import type { ExportJob, ExportQuality } from './types';
 
 interface Request {
   jobs: ExportJob[];
   sources: Record<string, ArrayBuffer>;
   zip: boolean;
+  quality: ExportQuality;
 }
+
+type Stage = 'build' | 'images' | 'zip';
 
 const ctx = self as unknown as {
   postMessage: (message: unknown) => void;
@@ -23,32 +27,49 @@ function uniqueName(name: string, used: Set<string>) {
 }
 
 ctx.onmessage = async (event) => {
-  const { jobs, sources, zip } = event.data;
+  const { jobs, sources, zip, quality } = event.data;
   try {
     const total = jobs.reduce((n, job) => n + job.pages.length, 0) || 1;
     const buildShare = zip ? 0.85 : 0.97;
-    let done = 0;
-    const cache = new Map<string, Promise<PDFDocument>>();
+    const copyShare = quality === 'original' ? 1 : 0.35;
+    const report = (units: number, stage: Stage) =>
+      ctx.postMessage({ type: 'progress', value: (units / total) * buildShare, stage });
+
+    const cache: CompressCache = new WeakMap();
+    const stats: CompressStats = { images: 0, optimized: 0, saved: 0 };
+    const docs = new Map<string, Promise<PDFDocument>>();
     const load = (id: string) => {
-      let promise = cache.get(id);
+      let promise = docs.get(id);
       if (!promise) {
         promise = PDFDocument.load(sources[id], { updateMetadata: false });
-        cache.set(id, promise);
+        docs.set(id, promise);
       }
       return promise;
     };
 
     const outputs: { name: string; bytes: Uint8Array }[] = [];
+    let base = 0;
     for (const job of jobs) {
-      const bytes = await buildPdf(job.pages, load, () => {
-        done++;
-        ctx.postMessage({ type: 'progress', value: (done / total) * buildShare });
+      const weight = job.pages.length;
+      const built = await buildPdf(job.pages, load, {
+        quality,
+        cache,
+        onCopy: (f) => report(base + weight * copyShare * f, 'build'),
+        onImages: (f) => report(base + weight * (copyShare + (1 - copyShare) * f), 'images'),
       });
-      outputs.push({ name: job.name, bytes });
+      base += weight;
+      stats.images += built.stats.images;
+      stats.optimized += built.stats.optimized;
+      stats.saved += built.stats.saved;
+      outputs.push({ name: job.name, bytes: built.bytes });
     }
 
     if (!zip) {
-      ctx.postMessage({ type: 'done', blob: new Blob([outputs[0].bytes as BlobPart], { type: 'application/pdf' }) });
+      ctx.postMessage({
+        type: 'done',
+        blob: new Blob([outputs[0].bytes as BlobPart], { type: 'application/pdf' }),
+        stats,
+      });
       return;
     }
 
@@ -56,9 +77,9 @@ ctx.onmessage = async (event) => {
     const used = new Set<string>();
     for (const out of outputs) archive.file(uniqueName(out.name, used), out.bytes);
     const blob = await archive.generateAsync({ type: 'blob', compression: 'STORE' }, (meta) =>
-      ctx.postMessage({ type: 'progress', value: 0.85 + (meta.percent / 100) * 0.15 }),
+      ctx.postMessage({ type: 'progress', value: 0.85 + (meta.percent / 100) * 0.15, stage: 'zip' }),
     );
-    ctx.postMessage({ type: 'done', blob });
+    ctx.postMessage({ type: 'done', blob, stats });
   } catch (error) {
     const err = error as { name?: string; message?: string };
     ctx.postMessage({
