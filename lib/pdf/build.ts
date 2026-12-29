@@ -1,4 +1,5 @@
 import { PDFDocument, degrees, type PDFPage } from 'pdf-lib';
+import { copyPages } from './copy-pages';
 import { recompressImages, type CompressCache, type CompressStats } from './compress';
 import type { ExportJob, ExportQuality } from './types';
 
@@ -30,7 +31,7 @@ export async function buildPdf(
   let done = 0;
   for (const [srcId, list] of positions) {
     const src = await load(srcId);
-    const result = await out.copyPages(src, list.map((pos) => pages[pos].index));
+    const result = await copyPages(out, src, list.map((pos) => pages[pos].index));
     result.forEach((page, k) => {
       copied[list[k]] = page;
     });

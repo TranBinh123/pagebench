@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { exportWorkspace } from '@/lib/export-actions';
 import { useT, type MessageKey } from '@/lib/i18n';
 import type { ExportQuality } from '@/lib/pdf/types';
-import { baseName } from '@/lib/pdf/utils';
+import { exportBaseName } from '@/lib/pdf/utils';
 import { useSettings } from '@/lib/store/settings';
 import { useWorkspace } from '@/lib/store/workspace';
 
@@ -37,10 +37,10 @@ export function ExportDialog({ mode, onClose }: Props) {
   const documents = useWorkspace((s) => s.documents);
   const [fileName, setFileName] = useState(() => {
     const docs = useWorkspace.getState().documents;
-    return !zip && docs.length === 1 ? baseName(docs[0].name) : 'pagebench';
+    return !zip && docs.length === 1 ? exportBaseName(docs[0]) : 'pagebench';
   });
   const [names, setNames] = useState<Record<string, string>>(() =>
-    Object.fromEntries(useWorkspace.getState().documents.map((d) => [d.id, baseName(d.name)])),
+    Object.fromEntries(useWorkspace.getState().documents.map((d) => [d.id, exportBaseName(d)])),
   );
   // Start from the documents ticked in the sidebar; if none are ticked, start with all of them.
   const [chosen, setChosen] = useState<Set<string>>(() => {

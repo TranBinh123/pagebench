@@ -7,6 +7,8 @@ import { mergeDocs } from '@/lib/pdf/merge';
 import { splitEachPage, splitPages } from '@/lib/pdf/split';
 import { deletePages } from '@/lib/pdf/delete';
 import { rotatePages } from '@/lib/pdf/rotate';
+import { releaseRendered } from '@/lib/pdf/render';
+import { deleteSource } from '@/lib/pdf/sources';
 import { baseName, uid } from '@/lib/pdf/utils';
 import { useSettings } from '@/lib/store/settings';
 
@@ -126,6 +128,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     notices: [],
 
     addFiles: async (files) => {
+      if (get().busy) {
+        get().pushNotice('error.busy');
+        return;
+      }
       const added: DocModel[] = [];
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
@@ -333,4 +339,19 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
     dismissNotice: (id) => set((s) => ({ notices: s.notices.filter((n) => n.id !== id) })),
   };
+});
+
+const sourceIds = (docs: DocModel[]) => docs.flatMap((d) => d.pages.map((p) => p.srcId));
+
+// Thumbnails and pdf.js documents go as soon as nothing on screen uses a source (undo renders them again).
+// The file bytes stay until the undo history no longer needs them either.
+useWorkspace.subscribe((s, prev) => {
+  if (s.documents === prev.documents) return;
+  const shown = new Set(sourceIds(s.documents));
+  for (const id of new Set(sourceIds(prev.documents))) if (!shown.has(id)) releaseRendered(id);
+
+  const reachable = (w: WorkspaceState) =>
+    new Set([w.documents, ...w.past.map((h) => h.documents), ...w.future.map((h) => h.documents)].flatMap(sourceIds));
+  const needed = reachable(s);
+  for (const id of reachable(prev)) if (!needed.has(id)) deleteSource(id);
 });

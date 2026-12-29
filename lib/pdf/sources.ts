@@ -9,3 +9,7 @@ export function getSource(id: string): Uint8Array {
   if (!bytes) throw new Error(`Missing source ${id}`);
   return bytes;
 }
+
+export function deleteSource(id: string) {
+  sources.delete(id);
+}

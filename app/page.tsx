@@ -45,7 +45,7 @@ export default function Page() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTextField(e.target)) return;
+      if (isTextField(e.target) || document.querySelector('dialog[open]')) return;
       const ws = useWorkspace.getState();
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();

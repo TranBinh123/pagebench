@@ -1,10 +1,14 @@
-import type { Rotation } from './types';
+import type { DocModel, Rotation } from './types';
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 export const normalizeRotation = (deg: number): Rotation => ((((deg % 360) + 360) % 360) as Rotation);
 
 export const baseName = (name: string) => name.replace(/\.pdf$/i, '');
+
+// Edited files get their own name, so the download is not mistaken for the original next to it.
+export const exportBaseName = (doc: DocModel) =>
+  doc.loadedPages && doc.loadedPages !== doc.pages ? `${baseName(doc.name)}-edited` : baseName(doc.name);
 
 export const ensurePdfName = (name: string) => (/\.pdf$/i.test(name) ? name : `${name}.pdf`);
 

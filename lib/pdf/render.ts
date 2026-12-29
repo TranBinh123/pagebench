@@ -19,8 +19,8 @@ let running = 0;
 
 function getPdfjs() {
   if (!pdfjsPromise) {
-    pdfjsPromise = import('pdfjs-dist').then((lib) => {
-      lib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
+    pdfjsPromise = import('pdfjs-dist/legacy/build/pdf.mjs').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
       return lib;
     });
   }
@@ -179,4 +179,18 @@ export function getThumb(srcId: string, index: number): Promise<Thumb> {
     thumbPromises.set(key, promise);
   }
   return promise;
+}
+
+// Frees everything rendered from a source. It is rebuilt on demand if the source is shown again.
+export function releaseRendered(srcId: string) {
+  docCache.get(srcId)?.then((pdf) => pdf.destroy()).catch(() => undefined);
+  docCache.delete(srcId);
+  for (const key of thumbPromises.keys()) if (key.startsWith(`${srcId}:`)) thumbPromises.delete(key);
+  for (const cache of [thumbDone, previewCache]) {
+    for (const [key, { url }] of cache) {
+      if (!key.startsWith(`${srcId}:`)) continue;
+      URL.revokeObjectURL(url);
+      cache.delete(key);
+    }
+  }
 }

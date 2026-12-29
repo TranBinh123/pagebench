@@ -58,6 +58,7 @@ export function PagePreview() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target) || index < 0 || boxWidth <= 0) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === 'ArrowLeft' && index > 0) {
         e.preventDefault();
         go(index - 1);

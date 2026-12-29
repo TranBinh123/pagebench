@@ -1,6 +1,6 @@
 import { ExportError, runExport } from '@/lib/export-client';
 import type { ExportQuality } from '@/lib/pdf/types';
-import { baseName, downloadBlob, ensurePdfName, formatBytes, sanitizeFileName, stripExt } from '@/lib/pdf/utils';
+import { baseName, downloadBlob, ensurePdfName, exportBaseName, formatBytes, sanitizeFileName, stripExt } from '@/lib/pdf/utils';
 import { useWorkspace } from '@/lib/store/workspace';
 
 export interface ExportOptions {
@@ -27,7 +27,7 @@ export async function exportWorkspace({ zip, fileName, docNames = {}, docIds, qu
   }
 
   const perDoc = chosen.map((doc) => ({
-    name: ensurePdfName(sanitizeFileName(stripExt(docNames[doc.id] ?? baseName(doc.name), 'pdf'), baseName(doc.name) || 'document')),
+    name: ensurePdfName(sanitizeFileName(stripExt(docNames[doc.id] ?? exportBaseName(doc), 'pdf'), baseName(doc.name) || 'document')),
     pages: doc.pages.map(({ srcId, index, rotation }) => ({ srcId, index, rotation })),
   }));
   const ext = zip ? 'zip' : 'pdf';

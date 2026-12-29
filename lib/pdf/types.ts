@@ -11,6 +11,8 @@ export interface DocModel {
   id: string;
   name: string;
   pages: PageRef[];
+  /** The page list as first loaded; every edit replaces `pages`, so a difference means the file was edited. */
+  loadedPages?: PageRef[];
 }
 
 export type ExportQuality = 'original' | 'balanced' | 'small';

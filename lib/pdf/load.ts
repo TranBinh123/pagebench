@@ -1,7 +1,7 @@
 import type { DocModel } from './types';
 import type { ImagePageSize } from './image';
 import { openPdfjsDoc } from './render';
-import { putSource } from './sources';
+import { deleteSource, putSource } from './sources';
 import { isPdfHeader, looksEncrypted, readFileBytes, sniffImage, uid } from './utils';
 
 export class PdfLoadError extends Error {
@@ -38,13 +38,11 @@ export async function loadDocument(file: File, imagePageSize: ImagePageSize = 'a
   try {
     pageCount = (await openPdfjsDoc(srcId)).numPages;
   } catch (error) {
+    deleteSource(srcId);
     throw new PdfLoadError((error as { name?: string })?.name === 'PasswordException' ? 'encrypted' : 'corrupt');
   }
   if (pageCount < 1) throw new PdfLoadError('corrupt');
 
-  return {
-    id: uid(),
-    name,
-    pages: Array.from({ length: pageCount }, (_, index) => ({ id: uid(), srcId, index, rotation: 0 as const })),
-  };
+  const pages = Array.from({ length: pageCount }, (_, index) => ({ id: uid(), srcId, index, rotation: 0 as const }));
+  return { id: uid(), name, pages, loadedPages: pages };
 }

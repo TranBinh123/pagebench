@@ -81,11 +81,12 @@ ctx.onmessage = async (event) => {
     );
     ctx.postMessage({ type: 'done', blob, stats });
   } catch (error) {
-    const err = error as { name?: string; message?: string };
+    const message = (error as Error)?.message ?? 'Unknown error';
     ctx.postMessage({
       type: 'error',
-      code: err?.name === 'EncryptedPDFError' ? 'encrypted' : 'generic',
-      message: err?.message ?? 'Unknown error',
+      // pdf-lib sets no name on its errors and `instanceof` fails for them, so the message is the only marker.
+      code: message.includes('is encrypted') ? 'encrypted' : 'generic',
+      message,
     });
   }
 };
